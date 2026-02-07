@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Wall Dashboard</title>
+    <style>
+        :root {
+            --wall-color: #1a1c20;
+            --glass-bg: rgba(10, 20, 30, 0.4);
+            --accent-cyan: #00f2ff;
+            --glow: rgba(0, 242, 255, 0.3);
+        }
+
+        body {
+            margin: 0;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: var(--wall-color);
+            /* Simulating room lighting */
+            background-image: radial-gradient(circle at 50% 50%, #2c2f35 0%, #101114 100%);
+            perspective: 1500px; /* Crucial for 3D depth */
+            overflow: hidden;
+            font-family: 'Inter', sans-serif;
+        }
+
+        /* The Wall Surface shadow */
+        .wall-surface {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: repeating-linear-gradient(90deg, transparent, transparent 40px, rgba(0,0,0,0.05) 41px);
+            pointer-events: none;
+        }
+
+        /* The Main Dashboard Panel */
+        .dashboard-frame {
+            position: relative;
+            width: 1000px;
+            height: 600px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(25px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            display: flex;
+            padding: 30px;
+            gap: 20px;
+            
+            /* 3D Transform and Shadow */
+            transform: rotateX(5deg) rotateY(-15deg); 
+            box-shadow: 
+                50px 50px 80px rgba(0, 0, 0, 0.8), /* Deep shadow on wall */
+                inset 0 0 20px rgba(255,255,255,0.05);
+            
+            transition: transform 0.1s ease-out;
+            transform-style: preserve-3d;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 70px;
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+            border-right: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .icon-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        /* Grid System */
+        .grid-container {
+            flex: 1;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(2, 1fr);
+            gap: 20px;
+        }
+
+        /* Premium Cards */
+        .card {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 12px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            transform-style: preserve-3d;
+            transition: 0.3s;
+        }
+
+        .card:hover {
+            background: rgba(255, 255, 255, 0.05);
+            transform: translateZ(30px); /* Card pops out of the screen */
+            border-color: var(--accent-cyan);
+            box-shadow: 0 0 20px var(--glow);
+        }
+
+        .big-text {
+            font-size: 3rem;
+            font-weight: 800;
+            color: #fff;
+            margin: 0;
+            letter-spacing: -2px;
+        }
+
+        .label {
+            color: var(--accent-cyan);
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        /* Visualizations */
+        .wave-box {
+            height: 50px;
+            display: flex;
+            align-items: flex-end;
+            gap: 2px;
+        }
+        .bar {
+            flex: 1;
+            background: var(--accent-cyan);
+            height: 10px;
+            animation: bounce 1.5s infinite ease-in-out;
+        }
+
+        @keyframes bounce {
+            0%, 100% { height: 10%; opacity: 0.3; }
+            50% { height: 100%; opacity: 1; }
+        }
+
+        /* Scanning Line Effect */
+        .scanline {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 2px;
+            background: rgba(0, 242, 255, 0.1);
+            box-shadow: 0 0 10px var(--accent-cyan);
+            animation: scan 4s linear infinite;
+            z-index: 10;
+        }
+
+        @keyframes scan {
+            0% { top: 0; }
+            100% { top: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="wall-surface"></div>
+
+    <div class="dashboard-frame" id="dash">
+        <div class="scanline"></div>
+        
+        <div class="sidebar">
+            <div class="icon-btn"></div>
+            <div class="icon-btn"></div>
+            <div class="icon-btn"></div>
+            <div class="icon-btn" style="margin-top: auto; border-color: var(--accent-cyan);"></div>
+        </div>
+
+        <div class="grid-container">
+            <div class="card">
+                <span class="label">System Status</span>
+                <h1 class="big-text">AI</h1>
+                <p style="color: #666; font-size: 0.8rem;">Neural Links Active</p>
+            </div>
+
+            <div class="card" style="grid-column: span 2;">
+                <span class="label">Frequency Monitor</span>
+                <div class="wave-box" id="wave-container"></div>
+            </div>
+
+            <div class="card">
+                <span class="label">Core Processor</span>
+                <h1 class="big-text" style="color: var(--accent-cyan);">A17</h1>
+                <div style="height: 4px; background: #333; border-radius: 2px;">
+                    <div style="width: 70%; height: 100%; background: var(--accent-cyan);"></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <span class="label">Efficiency</span>
+                <h1 class="big-text">98<span style="font-size: 1rem;">%</span></h1>
+            </div>
+
+            <div class="card">
+                <span class="label">Node Clusters</span>
+                <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-top: 10px;">
+                    <div style="height: 20px; background: var(--accent-cyan); opacity: 0.5;"></div>
+                    <div style="height: 20px; background: var(--accent-cyan);"></div>
+                    <div style="height: 20px; background: #333;"></div>
+                    <div style="height: 20px; background: var(--accent-cyan);"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Create Animated Bars
+        const container = document.getElementById('wave-container');
+        for (let i = 0; i < 30; i++) {
+            const bar = document.createElement('div');
+            bar.className = 'bar';
+            bar.style.animationDelay = `${i * 0.1}s`;
+            container.appendChild(bar);
+        }
+
+        // Mouse Move Interactive Perspective
+        const dash = document.getElementById('dash');
+        document.addEventListener('mousemove', (e) => {
+            const x = (window.innerWidth / 2 - e.pageX) / 25;
+            const y = (window.innerHeight / 2 - e.pageY) / 25;
+            
+            // This creates the "On the wall" feel as you move the mouse
+            dash.style.transform = `rotateY(${-15 + x}deg) rotateX(${5 + y}deg)`;
+        });
+    </script>
+</body>
+</html>
